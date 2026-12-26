@@ -1,0 +1,38 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Resume verification</title>
+<style>
+body{font:16px/1.5 system-ui,sans-serif;max-width:40rem;margin:auto;padding:1rem}
+input,button{font:inherit;width:100%;box-sizing:border-box;margin:.25rem 0 .75rem;padding:.5rem}
+li{margin:.5rem 0;overflow-wrap:anywhere}
+</style>
+<h1>Resume verification</h1>
+<form id="f">
+<label>Resume (PDF)<input type="file" name="resume" accept=".pdf" required></label>
+<label>Candidate ka naam<input name="name"></label>
+<label>JD skills (comma se alag)<input name="skills" placeholder="python, flask, react" required></label>
+<button>Resume verify karo</button>
+</form>
+<div id="out" aria-live="polite"></div>
+<script>
+const out = document.getElementById("out");
+const add = (tag, text) => { const e = document.createElement(tag); e.textContent = text; out.append(e); };
+document.getElementById("f").onsubmit = async ev => {
+  ev.preventDefault();
+  const btn = ev.target.querySelector("button");
+  btn.disabled = true; out.textContent = "Check ho raha hai, 1-3 minute lag sakte hain…";
+  try {
+    const d = await (await fetch("/verify", {method: "POST", body: new FormData(ev.target)})).json();
+    out.textContent = "";
+    if (d.error) return add("p", d.error);
+    add("h2", `Match ${d.match_score}%, verified ${d.verified_score}%`);
+    add("h3", "Skills");
+    d.skills.forEach(s => add("li", `${s.skill}: ${s.status} ${s.proof.join(", ")}`));
+    add("h3", "Projects");
+    if (!d.projects.length) add("p", "Resume me koi live project link nahi mila.");
+    d.projects.forEach(p => add("li", `${p.url}: ${p.status} ${p.errors.join("; ")}`));
+    d.warnings.forEach(w => add("p", w));
+  } catch { out.textContent = "Server se jawab nahi mila. Dobara try karo."; }
+  finally { btn.disabled = false; }
+};
+</script>

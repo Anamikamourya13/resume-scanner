@@ -3,9 +3,12 @@ from pathlib import Path
 from flask import Flask, jsonify, request, send_from_directory
 from parser_core import find_skills, parse_resume, score_candidate
 
+
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 app = Flask(__name__, static_folder=str(FRONTEND_DIR), static_url_path="")
 app.config["MAX_CONTENT_LENGTH"] = 25 * 1024 * 1024  # 25 MB per request
+from routes import bp
+app.register_blueprint(bp)
 
 DEFAULT_JD = """Amazon Software Development Engineer
 
